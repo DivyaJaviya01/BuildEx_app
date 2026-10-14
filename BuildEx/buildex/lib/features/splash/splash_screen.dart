@@ -49,7 +49,6 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
         child: Column(
           children: [
             const Spacer(flex: 2),
-
             // Center Logo Container & Text
             Center(
               child: Column(

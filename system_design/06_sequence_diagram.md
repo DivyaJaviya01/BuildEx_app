@@ -1,125 +1,52 @@
 # BuildEx - System Design: Sequence Diagrams
 
-This document contains **Sequence Diagrams** showing the step-by-step communication between the different parts of the **BuildEx** system (User -> Flutter App -> State Manager -> Backend Database) over time.
+This document contains highly simplified Sequence Diagrams showing the message flow between the Contractor, the Builder, the Mobile App, and the Database.
 
 ---
 
-## 1. Progress Recalculation & Sync (DPR)
+## 1. Daily Progress & Dashboard Sync
 
-This diagram shows what happens when the Contractor marks a sub-point task completed, how the database recalculates the progress, and how it updates the Builder's dashboard.
+This diagram shows how a Contractor's task update reaches the Builder's dashboard.
 
 ```mermaid
+%%{init: { 'sequence': { 'mirrorActors': false } } }%%
 sequenceDiagram
-    autonumber
-    actor Contractor as 👷 Contractor
-    participant UI as 📱 Contractor App
-    participant Manager as ⚙️ State Manager (BLoC/Provider)
-    participant DB as 🗄️ Backend Database
-    participant BuilderUI as 👑 Builder Dashboard
-    actor Builder as 👑 Builder
-
-    Contractor->>UI: Tap "Complete" on Sub-Point (e.g. Area Inspection)
-    UI->>Manager: updateSubpointStatus(subPhaseId, isCompleted = true)
-    activate Manager
-    Manager->>DB: Write: Set sub_phases.is_completed = true
-    deactivate Manager
-    activate DB
-    Note over DB: Calculate Phase completion %:<br/>(Completed Sub-Points / Total Sub-Points) * 100
-    Note over DB: Calculate Overall Project %:<br/>Average of all Phases progress
-    DB-->>BuilderUI: Pushes real-time progress update (%)
-    deactivate DB
-    activate BuilderUI
-    BuilderUI-->>Builder: Displays new overall progress (e.g., "35% Completed")
-    deactivate BuilderUI
+    Contractor->>App: Mark task completed
+    App->>DB: Save progress
+    DB->>App: Push updated progress %
+    App->>Builder: Display "48% Completed"
 ```
 
 ---
 
-## 2. Material Consumption & Low Stock Alert
+## 2. Material Stock Tracking & Low-Stock Alerts
 
-This diagram shows how the Contractor logs material consumption, how stock is deducted, and how the Builder receives a low-stock alert.
+This diagram shows how logging material usage triggers alerts for the Builder.
 
 ```mermaid
+%%{init: { 'sequence': { 'mirrorActors': false } } }%%
 sequenceDiagram
-    autonumber
-    actor Contractor as 👷 Contractor
-    participant C_UI as 📱 Contractor App
-    participant DB as 🗄️ Backend Database
-    participant B_UI as 💻 Builder Dashboard
-    actor Builder as 👑 Builder
-
-    Contractor->>C_UI: Log Material Consumption (e.g. 10 bags cement)
-    C_UI->>DB: Save usage & deduct from stock
-    activate DB
-    Note over DB: remaining = initial - sum(consumption)
-    DB-->>B_UI: Push updated stock levels
-    deactivate DB
-    activate B_UI
-    B_UI-->>Builder: Display remaining stock (e.g. "5 bags left")
-    deactivate B_UI
-    
-    Note over DB: Check if remaining < threshold
-    DB-->>B_UI: Push low-stock alert if triggered
-    activate B_UI
-    B_UI-->>Builder: Alert: "Cement running low - reorder soon"
-    deactivate B_UI
+    Contractor->>App: Log material consumption
+    App->>DB: Deduct usage from stock
+    DB->>App: Push low-stock alert
+    App->>Builder: Alert: "Cement running low"
 ```
 
 ---
 
-## 3. Site Issue Logging & Resolution (Snag list)
+## 3. Site Issue Logging & Resolution (Snag Tracker)
 
-This diagram shows the communication flow when reporting a defect, uploading a photo, fixing it, and closing the ticket.
+This diagram shows the lifecycle of a site issue from report to resolution and closure.
 
 ```mermaid
+%%{init: { 'sequence': { 'mirrorActors': false } } }%%
 sequenceDiagram
-    autonumber
-    actor Builder as 👑 Builder
-    participant B_UI as 💻 Builder Dashboard
-    participant Storage as ☁️ Cloud Storage
-    participant DB as 🗄️ Backend Database
-    participant C_UI as 📱 Contractor App
-    actor Contractor as 👷 Contractor
-
-    Builder->>B_UI: Capture & Log Issue (e.g. plaster crack)
-    activate B_UI
-    B_UI->>Storage: Upload defect photo
-    activate Storage
-    Storage-->>B_UI: Return file storage URL
-    deactivate Storage
-    B_UI->>DB: Save Issue (title, photo_url, status = "OPEN")
-    deactivate B_UI
-    activate DB
-    DB-->>C_UI: Push active issue alert
-    deactivate DB
-    activate C_UI
-    C_UI-->>Contractor: Alert: "New Open Issue at Room 102"
-    deactivate C_UI
-
-    Note over Contractor: Fixes issue on-site
-    
-    Contractor->>C_UI: Upload fix photo & click "Resolve"
-    activate C_UI
-    C_UI->>Storage: Upload resolution photo
-    activate Storage
-    Storage-->>C_UI: Return resolved file URL
-    deactivate Storage
-    C_UI->>DB: Update Issue: status = "RESOLVED", resolved_photo_url = URL
-    deactivate C_UI
-    activate DB
-    DB-->>B_UI: Push status update
-    deactivate DB
-    activate B_UI
-    B_UI-->>Builder: Show issue resolved (awaiting inspection)
-    deactivate B_UI
-
-    Note over Builder: Inspects work on-site
-    
-    Builder->>B_UI: Click "Close Issue"
-    activate B_UI
-    B_UI->>DB: Update Issue: status = "CLOSED", closed_at = Now
-    deactivate B_UI
-    activate DB
-    DB-->>C_UI: Remove from active issues list
-    deactivate DB
+    Builder->>App: Log issue (with photo)
+    App->>DB: Save open issue
+    DB->>App: Notify Contractor
+    Contractor->>App: Upload fix & resolve
+    App->>DB: Save resolution
+    DB->>App: Notify Builder
+    Builder->>App: Close issue
+    App->>DB: Mark issue closed
 ```

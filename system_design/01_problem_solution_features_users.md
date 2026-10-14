@@ -13,7 +13,7 @@ BuildEx connects two primary roles to manage site progress and materials:
   * Monitors active site issues on their central dashboard.
 2. **The Contractor (Execution Agency):** 
   * Submits daily progress reports (what work was done, materials used, labor attendance, and machinery used).
-  * Logs daily material consumption from available stock.
+  * Logs daily material consumption.
   * Reports site issues/snags.
 
 ```mermaid
@@ -72,7 +72,7 @@ graph TD
   * Mark **labor attendance** (number of workers on site).
   * Log **machinery used** (e.g., "JCB operated for 4 hours").
 * **B. Material Consumption Log:**
-  * Log daily material usage (e.g., "Used 10 bags of cement").
+  * Log daily material usage.
   * View remaining stock levels from consumption records.
 * **C. Report Site Issues:**
   * Quick form to report defects or problems with photos.
@@ -92,6 +92,9 @@ The MVP focuses on the daily communication loop: Contractor logs work & requests
 | **Daily Attendance** | Contractor | Add workers with daily wage and mark Present/Absent. |
 | **Daily Site Logs** | Contractor | Log worker attendance, machinery usage, and site photos. |
 | **Issue Logger** | Shared | Contractor reports issues; Builder monitors them on dashboard. |
+| **Task Management** | Shared | Kanban task board (To Do, In Progress, Done), task details, and task creation. |
+| **Team Management** | Shared | Active team member list and inviting new members via email. |
+| **History & Profile** | Shared | View daily reports archive, worker attendance history, and manage user profile. |
 
 ### Phase 2 (Future Scope)
 * **Vendor Purchasing:** Builder can upload and store invoices directly from vendors inside the app.
