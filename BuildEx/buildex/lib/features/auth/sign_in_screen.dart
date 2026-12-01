@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../resources/theme/app_colors.dart';
 import '../projects/my_projects_screen.dart';
@@ -25,10 +27,30 @@ class _SignInScreenState extends State<SignInScreen> {
     super.dispose();
   }
 
-  void _handleSignIn() {
+  Future<void> _handleSignIn() async {
     if (_formKey.currentState?.validate() ?? false) {
-      // Navigate to My Projects screen on successful sign in
-      Navigator.pushReplacementNamed(context, MyProjectsScreen.route);
+      try {
+        final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: _usernameController.text.trim(),
+          password: _passwordController.text,
+        );
+        if (!mounted) return;
+        // Determine builder vs contractor from the user profile
+        final userDoc = await FirebaseFirestore.instance.collection('users').doc(credential.user!.uid).get();
+        final String role = (userDoc.data()?['role'] as String?) ?? 'CONTRACTOR';
+        if (!mounted) return;
+        Navigator.pushReplacementNamed(context, MyProjectsScreen.route, arguments: {'role': role});
+      } on FirebaseAuthException catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message ?? 'Sign in failed. Please try again.')),
+        );
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('An unexpected error occurred. Please try again.')),
+        );
+      }
     }
   }
 
@@ -200,13 +222,27 @@ class _SignInScreenState extends State<SignInScreen> {
                               ),
                             ),
                             GestureDetector(
-                              onTap: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Password reset link sent to registered email'),
-                                    duration: Duration(seconds: 2),
-                                  ),
-                                );
+                              onTap: () async {
+                                final messenger = ScaffoldMessenger.of(context);
+                                try {
+                                  await FirebaseAuth.instance.sendPasswordResetEmail(
+                                    email: _usernameController.text.trim(),
+                                  );
+                                  if (!mounted) return;
+                                  messenger.showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Password reset link sent to your email'),
+                                      duration: Duration(seconds: 2),
+                                    ),
+                                  );
+                                } catch (e) {
+                                  if (!mounted) return;
+                                  messenger.showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Password reset failed. Please try again.'),
+                                    ),
+                                  );
+                                }
                               },
                               child: const Text(
                                 'Forgot Password?',
@@ -288,7 +324,9 @@ class _SignInScreenState extends State<SignInScreen> {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            onPressed: _handleSignIn,
+                            onPressed: () async {
+                              await _handleSignIn();
+                            },
                             child: const Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [

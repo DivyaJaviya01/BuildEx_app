@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/theme/app_colors.dart';
 import '../../resources/widgets/app_bar.dart';
@@ -41,12 +42,56 @@ class _AddProjectScreenState extends State<AddProjectScreen> {
     super.dispose();
   }
 
+  Future<void> _createProject() async {
+    if (_formKey.currentState!.validate()) {
+      try {
+        final docRef = FirebaseFirestore.instance
+            .collection('projects')
+            .doc('p${DateTime.now().millisecondsSinceEpoch}');
+
+        await docRef.set({
+          'project_id': docRef.id,
+          'name': _name.text.trim(),
+          'location': _location.text.trim(),
+          'client_name': _client.text.trim(),
+          'manager': _manager,
+          'status': 'ACTIVE',
+          'overall_progress': 0.0,
+          'report': '',
+        });
+
+        for (int i = 0; i < _phaseData.length; i++) {
+          final phaseId = '${docRef.id}_ph${i + 1}';
+          await FirebaseFirestore.instance.collection('phases').doc(phaseId).set({
+            'phase_id': phaseId,
+            'project_id': docRef.id,
+            'name': _phaseData[i].$1,
+            'progress_percent': _phases[i] ? 1.0 : 0.0,
+            'order': i + 1,
+          });
+        }
+
+        if (!mounted) return;
+        Navigator.pop(context);
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to create project: $e')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: BuildExAppBar(
         title: 'Add New Project',
-        actions: [IconButton(icon: const Icon(Icons.notifications_none), onPressed: () {})],
+        actions: [IconButton(icon: const Icon(Icons.notifications_none), onPressed: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Notifications coming soon!')),
+          );
+        })],
       ),
       body: Form(
         key: _formKey,
@@ -111,8 +156,8 @@ class _AddProjectScreenState extends State<AddProjectScreen> {
             const SizedBox(height: 12),
             PrimaryButton(
               label: 'CREATE PROJECT',
-              onPressed: () {
-                if (_formKey.currentState!.validate()) Navigator.pop(context);
+              onPressed: () async {
+                await _createProject();
               },
             ),
             TextButton(

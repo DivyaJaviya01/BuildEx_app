@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/app_date_field.dart';
@@ -29,12 +30,38 @@ class _RecordDeliveryScreenState extends State<RecordDeliveryScreen> {
     super.dispose();
   }
 
+  Future<void> _submitDelivery() async {
+    try {
+      await FirebaseFirestore.instance.collection('deliveries').add({
+        'delivery_id': 'dlv${DateTime.now().millisecondsSinceEpoch}',
+        'project_id': 'p1',
+        'material_name': _material,
+        'quantity': double.tryParse(_qty.text),
+        'unit': _unit,
+        'supplier': _supplier.text.trim(),
+        'note': _note.text.trim(),
+        'date': DateTime.now().toIso8601String().substring(0, 10),
+      });
+      if (!mounted) return;
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to record delivery: $e')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: BuildExAppBar(
         title: 'Record Stock Delivery',
-        actions: [IconButton(icon: const Icon(Icons.notifications_none), onPressed: () {})],
+        actions: [IconButton(icon: const Icon(Icons.notifications_none), onPressed: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Notifications coming soon!')),
+          );
+        })],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -78,7 +105,7 @@ class _RecordDeliveryScreenState extends State<RecordDeliveryScreen> {
       ),
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.all(16),
-        child: PrimaryButton(label: 'SUBMIT DELIVERY', onPressed: () => Navigator.pop(context)),
+        child: PrimaryButton(label: 'SUBMIT DELIVERY', onPressed: _submitDelivery),
       ),
     );
   }

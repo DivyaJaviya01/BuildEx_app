@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/stat_card.dart';
@@ -18,27 +19,86 @@ class WorkerAttendanceScreen extends StatefulWidget {
 }
 
 class _WorkerAttendanceScreenState extends State<WorkerAttendanceScreen> {
+  final String _projectId = 'p1';
   late List<Map<String, dynamic>> _workers;
   String _searchQuery = '';
+
+  String get _today {
+    final now = DateTime.now();
+    return '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  }
 
   @override
   void initState() {
     super.initState();
-    // Deep copy mock data so we can toggle state
-    _workers = MockData.workers
-        .map((w) => Map<String, dynamic>.from(w))
-        .toList();
+    _loadAttendance();
+  }
+
+  Future<void> _loadAttendance() async {
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('daily_attendance')
+          .where('project_id', isEqualTo: _projectId)
+          .get();
+      if (!mounted) return;
+      final loaded = <Map<String, dynamic>>[];
+      for (final d in snap.docs) {
+        final data = d.data();
+        loaded.add({
+          'docId': d.id,
+          'attendance_id': (data['attendance_id'] ?? d.id).toString(),
+          'name': (data['worker_name'] ?? '').toString(),
+          'role': _roleFor((data['worker_name'] ?? '').toString()),
+          'present': data['is_present'] == true,
+        });
+      }
+      if (!mounted) return;
+      setState(() => _workers = loaded);
+    } catch (e) {
+      debugPrint('Attendance load failed: $e');
+    }
+  }
+
+  String _roleFor(String name) {
+    for (final w in MockData.workers) {
+      if (w['name'] == name) {
+        return w['role'] as String;
+      }
+    }
+    return 'Worker';
   }
 
   int get _total => _workers.length;
   int get _present => _workers.where((w) => w['present'] == true).length;
   int get _absent => _total - _present;
 
-  void _saveAttendance() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Attendance saved successfully!'), duration: Duration(seconds: 2)),
-    );
-    Navigator.pop(context);
+  Future<void> _saveAttendance() async {
+    try {
+      for (final w in _workers) {
+        final docId = w['docId'] as String;
+        final workerName = w['name'] as String;
+        await FirebaseFirestore.instance
+            .collection('daily_attendance')
+            .doc(docId)
+            .set({
+              'attendance_id': (w['attendance_id'] ?? docId).toString(),
+              'project_id': _projectId,
+              'date': _today,
+              'worker_name': workerName,
+              'is_present': w['present'] == true,
+            }, SetOptions(merge: true));
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Attendance saved successfully!'), duration: Duration(seconds: 2)),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to save attendance: $e')),
+      );
+    }
   }
 
   void _showFilter() {

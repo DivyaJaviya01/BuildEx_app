@@ -1,0 +1,37 @@
+rules_version = '2';
+
+// BuildEx — Firestore security rules
+// Demo/TCIE-TSEE phase: any signed-in team member can read & write site data.
+// User profiles are readable by the team but writable only by the owner.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Shared site data collections.
+    match /{collection}/{docId} {
+      allow read, write: if signedIn()
+        && collection in [
+          'projects',
+          'phases',
+          'sub_phases',
+          'tasks',
+          'daily_logs',
+          'daily_attendance',
+          'daily_material_usages',
+          'material_stock',
+          'site_issues',
+          'deliveries',
+          'invitations'
+        ];
+    }
+
+    // User profiles: readable by the team, writable only by the owner.
+    match /users/{userId} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == userId;
+    }
+  }
+}

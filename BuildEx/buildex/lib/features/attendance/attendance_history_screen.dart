@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/stat_card.dart';
@@ -5,18 +6,55 @@ import '../../resources/widgets/section_header.dart';
 import '../../resources/widgets/worker_tile.dart';
 import '../../resources/theme/app_colors.dart';
 import 'worker_attendance_screen.dart';
-
 // Owner: Jainil. Figma: Attendance History.
-class AttendanceHistoryScreen extends StatelessWidget {
+class AttendanceHistoryScreen extends StatefulWidget {
   static const route = '/attendance/history';
   const AttendanceHistoryScreen({super.key});
 
-  static const _crew = [
-    {'name': 'Rajesh Kumar', 'role': 'Mason', 'present': true},
-    {'name': 'Vikram Singh', 'role': 'Helper', 'present': true},
-    {'name': 'Sunil Dutt', 'role': 'Carpenter', 'present': false},
-    {'name': 'Anil Sharma', 'role': 'Mason', 'present': true},
-  ];
+  @override
+  State<AttendanceHistoryScreen> createState() => _AttendanceHistoryScreenState();
+}
+
+class _AttendanceHistoryScreenState extends State<AttendanceHistoryScreen> {
+  final String _projectId = 'p1';
+  final List<Map<String, dynamic>> _crew = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAttendance();
+  }
+
+  Future<void> _loadAttendance() async {
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('daily_attendance')
+          .where('project_id', isEqualTo: _projectId)
+          .get();
+      if (!mounted) return;
+      final crew = <Map<String, dynamic>>[];
+      for (final d in snap.docs) {
+        final data = d.data();
+        crew.add({
+          'name': (data['worker_name'] ?? '').toString(),
+          'role': (data['worker_name'] ?? '').toString(),
+          'present': data['is_present'] == true,
+        });
+      }
+      if (!mounted) return;
+      setState(() {
+        _crew
+          ..clear()
+          ..addAll(crew);
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Attendance history load failed: $e');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -111,21 +149,31 @@ class AttendanceHistoryScreen extends StatelessWidget {
             const SizedBox(height: 12),
 
             // Worker List
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _crew.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final present = _crew[index]['present'] as bool;
-                return WorkerTile(
-                  name: _crew[index]['name'] as String,
-                  subtitle: _crew[index]['role'] as String,
-                  badge: present ? 'PRESENT' : 'ABSENT',
-                  badgeColor: present ? AppColors.success : AppColors.danger,
-                );
-              },
-            ),
+            if (_isLoading)
+              const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
+            else if (_crew.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Text('No attendance records found.'),
+              )
+            else
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _crew.length,
+                separatorBuilder: (context, index) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final worker = _crew[index];
+                  final present = worker['present'] as bool;
+                  return WorkerTile(
+                    name: worker['name'] as String,
+                    subtitle: worker['role'] as String,
+                    badge: present ? 'PRESENT' : 'ABSENT',
+                    badgeColor: present ? AppColors.success : AppColors.danger,
+                    present: present,
+                  );
+                },
+              ),
             const SizedBox(height: 32),
 
             // Edit Button

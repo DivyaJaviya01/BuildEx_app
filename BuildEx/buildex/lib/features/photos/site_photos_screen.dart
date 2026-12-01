@@ -1,4 +1,6 @@
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/capture_box.dart';
 import '../../resources/widgets/section_header.dart';
@@ -21,6 +23,8 @@ class _SitePhotosScreenState extends State<SitePhotosScreen> {
     {'asset': 'assets/images/photo3.jpg', 'time': '01:45 PM'},
     {'asset': 'assets/images/photo4.jpg', 'time': '03:30 PM'},
   ];
+
+  final FirebaseStorage _storage = FirebaseStorage.instance;
 
   void _showCaptureOptions() {
     showModalBottomSheet(
@@ -58,17 +62,32 @@ class _SitePhotosScreenState extends State<SitePhotosScreen> {
     );
   }
 
-  void _savePhotos() {
+  Future<void> _savePhotos() async {
     if (_photos.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No photos to save')),
       );
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Photos saved successfully!'), duration: Duration(seconds: 2)),
-    );
-    Navigator.pop(context);
+    try {
+      for (int i = 0; i < _photos.length; i++) {
+        final ref = _storage
+            .ref('site_photos')
+            .child('photo_${DateTime.now().millisecondsSinceEpoch}_$i.jpg');
+        final asset = await rootBundle.load(_photos[i]['asset']!);
+        await ref.putData(asset.buffer.asUint8List());
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Photos saved successfully!'), duration: Duration(seconds: 2)),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to save photos: $e')),
+      );
+    }
   }
 
   @override

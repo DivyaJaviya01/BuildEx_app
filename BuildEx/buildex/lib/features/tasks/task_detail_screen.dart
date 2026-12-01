@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/theme/app_colors.dart';
 import '../../resources/widgets/app_bar.dart';
@@ -5,7 +6,8 @@ import '../../resources/widgets/app_bar.dart';
 // Owner: Krisha. Figma: Task Details.
 class TaskDetailScreen extends StatefulWidget {
   static const route = '/tasks/detail';
-  const TaskDetailScreen({super.key});
+  final String? taskId;
+  const TaskDetailScreen({super.key, this.taskId});
 
   @override
   State<TaskDetailScreen> createState() => _TaskDetailScreenState();
@@ -14,6 +16,7 @@ class TaskDetailScreen extends StatefulWidget {
 class _TaskDetailScreenState extends State<TaskDetailScreen> {
   final _commentController = TextEditingController();
 
+  String? _taskId;
   bool _isCompleted = false;
 
   final List<({String title, bool checked})> _checklist = [
@@ -43,9 +46,44 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _taskId = widget.taskId;
+  }
+
+  @override
   void dispose() {
     _commentController.dispose();
     super.dispose();
+  }
+
+  Future<void> _persistTaskStatus(bool completed) async {
+    if (_taskId == null) {
+      setState(() => _isCompleted = completed);
+      return;
+    }
+    try {
+      await FirebaseFirestore.instance.collection('tasks').doc(_taskId).set({
+        'task_id': _taskId,
+        'status': completed ? 'COMPLETED' : 'IN PROGRESS',
+        'progress': completed ? 1.0 : 0.0,
+      }, SetOptions(merge: true));
+      if (mounted) setState(() => _isCompleted = completed);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isCompleted = completed);
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to update task status: $e')),
+      );
+    }
+  }
+
+  Future<void> _completeTask() async {
+    final next = !_isCompleted;
+    setState(() => _isCompleted = next);
+    await _persistTaskStatus(next);
   }
 
   void _addComment() {
@@ -482,17 +520,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed: () {
-                        setState(() {
-                          _isCompleted = !_isCompleted;
-                        });
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(_isCompleted ? 'Task marked as COMPLETED!' : 'Task status reset to IN PROGRESS'),
-                            duration: const Duration(seconds: 2),
-                          ),
-                        );
-                      },
+                      onPressed: _completeTask,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [

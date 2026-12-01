@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/theme/app_colors.dart';
 import '../../resources/widgets/alert_banner.dart';
@@ -8,12 +9,72 @@ import '../../resources/widgets/primary_button.dart';
 import '../../resources/widgets/secondary_button.dart';
 
 // Owner: Divya. Figma: Daily Report Audit.png.
-class DailyReportAuditScreen extends StatelessWidget {
+class DailyReportAuditScreen extends StatefulWidget {
   static const route = '/report-audit';
-  const DailyReportAuditScreen({super.key});
+  final String? logId;
+  const DailyReportAuditScreen({super.key, this.logId});
+
+  @override
+  State<DailyReportAuditScreen> createState() => _DailyReportAuditScreenState();
+}
+
+class _DailyReportAuditScreenState extends State<DailyReportAuditScreen> {
+  Map<String, dynamic>? _log;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLog();
+  }
+
+  Future<void> _loadLog() async {
+    if (widget.logId == null) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      return;
+    }
+    try {
+      final doc = await FirebaseFirestore.instance.collection('daily_logs').doc(widget.logId).get();
+      if (!mounted) return;
+      setState(() {
+        _log = doc.data();
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Daily report audit load failed: $e');
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _approveReport() async {
+    if (widget.logId == null) return;
+    try {
+      await FirebaseFirestore.instance.collection('daily_logs').doc(widget.logId).update({
+        'status': 'APPROVED',
+      });
+      if (!mounted) return;
+      setState(() => _log = {...?_log, 'status': 'APPROVED'});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Report approved successfully!')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to approve report: $e')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return Scaffold(
+        appBar: const BuildExAppBar(title: 'Daily Report Audit'),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
     return Scaffold(
       appBar: const BuildExAppBar(title: 'Daily Report Audit'),
       body: ListView(
@@ -163,7 +224,7 @@ class DailyReportAuditScreen extends StatelessWidget {
             label: 'APPROVE REPORT',
             icon: Icons.check_circle,
             foreground: AppColors.primaryDark,
-            onPressed: () => Navigator.pop(context),
+            onPressed: _approveReport,
           ),
           const SizedBox(height: 10),
           const SecondaryButton(label: 'DOWNLOAD PDF', icon: Icons.download_outlined),

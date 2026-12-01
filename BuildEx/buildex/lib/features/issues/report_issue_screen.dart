@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/app_text_field.dart';
@@ -57,12 +58,32 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
     );
   }
 
-  void _logIssue() {
+  Future<void> _logIssue() async {
     if (_formKey.currentState!.validate()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Issue logged successfully!'), duration: Duration(seconds: 2)),
-      );
-      Navigator.pop(context);
+      final severityNames = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+      final severity = _selectedSeverity < severityNames.length ? severityNames[_selectedSeverity] : 'MEDIUM';
+      try {
+        await FirebaseFirestore.instance.collection('site_issues').add({
+          'issue_id': 'is${DateTime.now().millisecondsSinceEpoch}',
+          'project_id': 'p1',
+          'title': _titleController.text.trim(),
+          'description': _descriptionController.text.trim(),
+          'severity': severity,
+          'status': 'OPEN',
+          'reporter': 'Current User',
+          'created_at': Timestamp.now(),
+        });
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Issue logged successfully!'), duration: Duration(seconds: 2)),
+        );
+        Navigator.pop(context);
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to log issue: $e')),
+        );
+      }
     }
   }
 

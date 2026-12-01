@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/status_badge.dart';
@@ -38,12 +39,41 @@ class _DailyProgressScreenState extends State<DailyProgressScreen> {
     super.dispose();
   }
 
-  void _saveNotes() {
+  Future<void> _saveNotes() async {
     if (_formKey.currentState!.validate()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Notes saved successfully!'), duration: Duration(seconds: 2)),
-      );
-      Navigator.pop(context);
+      try {
+        final snap = await FirebaseFirestore.instance
+            .collection('daily_logs')
+            .where('project_id', isEqualTo: 'p1')
+            .get();
+        if (snap.docs.isNotEmpty) {
+          final sorted = [...snap.docs]..sort((a, b) {
+              final da = (a.data()['date'] ?? '').toString();
+              final db = (b.data()['date'] ?? '').toString();
+              return db.compareTo(da);
+            });
+          final latest = sorted.first;
+          final data = latest.data();
+          await FirebaseFirestore.instance.collection('daily_logs').doc(latest.id).set({
+            'log_id': data['log_id'] ?? 'dl${latest.id}',
+            'project_id': 'p1',
+            'date': data['date'] ?? '',
+            'notes': _notesController.text.trim(),
+            'machinery_hours': data['machinery_hours'] ?? 0,
+            'status': 'IN PROGRESS',
+          }, SetOptions(merge: true));
+        }
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Notes saved successfully!'), duration: Duration(seconds: 2)),
+        );
+        Navigator.pop(context);
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to save notes: $e')),
+        );
+      }
     }
   }
 

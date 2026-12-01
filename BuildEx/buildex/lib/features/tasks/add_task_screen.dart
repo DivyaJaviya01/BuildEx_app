@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/theme/app_colors.dart';
 import '../../resources/widgets/app_bar.dart';
@@ -66,9 +67,26 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     }
   }
 
-  void _handleCreateTask() {
+  Future<void> _handleCreateTask() async {
     if (_formKey.currentState?.validate() ?? false) {
-      Navigator.pop(context);
+      try {
+        await FirebaseFirestore.instance.collection('tasks').add({
+          'task_id': 't${DateTime.now().millisecondsSinceEpoch}',
+          'project_id': _selectedProject ?? 'p1',
+          'name': _titleController.text.trim(),
+          'due': _dueDateController.text.trim(),
+          'status': 'PENDING',
+          'progress': 0.0,
+          'assignee': _selectedAssignee,
+        });
+        if (!mounted) return;
+        Navigator.pop(context);
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to create task: $e')),
+        );
+      }
     }
   }
 

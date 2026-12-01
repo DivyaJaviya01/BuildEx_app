@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/checklist_row.dart';
@@ -17,18 +18,85 @@ class PhaseChecklistScreen extends StatefulWidget {
 }
 
 class _PhaseChecklistScreenState extends State<PhaseChecklistScreen> {
-  final List<Map<String, dynamic>> _tasks = [
-    {'title': 'Rebar Installation', 'subtitle': 'Structural Core', 'checked': false},
-    {'title': 'Foundation Leveling', 'subtitle': 'Ground Work', 'checked': true},
-    {'title': 'Cement Pouring', 'subtitle': 'Zone A & B', 'checked': false},
-    {'title': 'Moisture Test', 'subtitle': 'Safety Compliance', 'checked': false},
-  ];
+  final String _projectId = 'p1';
+  final List<Map<String, dynamic>> _tasks = [];
+  double _dailyProgress = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTasks();
+  }
+
+  Future<void> _loadTasks() async {
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('tasks')
+          .where('project_id', isEqualTo: _projectId)
+          .get();
+      if (!mounted) return;
+      final loaded = <Map<String, dynamic>>[];
+      for (final d in snap.docs) {
+        final t = d.data();
+        final progress = ((t['progress'] ?? 0.0) as num).toDouble();
+        loaded.add({
+          'task_id': (t['task_id'] ?? d.id).toString(),
+          'title': (t['name'] ?? '').toString(),
+          'subtitle': (t['due'] ?? '-').toString(),
+          'checked': progress >= 1.0,
+          'status': (t['status'] ?? 'PENDING').toString(),
+          'progress': progress,
+        });
+      }
+      if (!mounted) return;
+      setState(() {
+        _tasks
+          ..clear()
+          ..addAll(loaded);
+        _dailyProgress = loaded.isEmpty
+            ? 0.0
+            : loaded.where((t) => t['checked'] == true).length / loaded.length;
+      });
+    } catch (e) {
+      debugPrint('Checklist load failed: $e');
+    }
+  }
+
+  Future<void> _saveChecklist() async {
+    try {
+      for (final task in _tasks) {
+        final taskId = task['task_id'] as String;
+        final snap = await FirebaseFirestore.instance
+            .collection('tasks')
+            .where('task_id', isEqualTo: taskId)
+            .get();
+        if (snap.docs.isEmpty) continue;
+        await FirebaseFirestore.instance
+            .collection('tasks')
+            .doc(snap.docs.first.id)
+            .set({
+              'task_id': taskId,
+              'project_id': _projectId,
+              'name': task['title'],
+              'due': task['subtitle'],
+              'status': task['checked'] ? 'COMPLETED' : 'IN PROGRESS',
+              'progress': task['checked'] ? 1.0 : 0.0,
+            }, SetOptions(merge: true));
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Checklist saved successfully!'), duration: Duration(seconds: 2)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to save checklist: $e')),
+      );
+    }
+  }
 
   void _showSaveConfirmation() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Checklist saved successfully!'), duration: Duration(seconds: 2)),
-    );
-    Navigator.pop(context);
+    _saveChecklist();
   }
 
   @override
@@ -71,15 +139,15 @@ class _PhaseChecklistScreenState extends State<PhaseChecklistScreen> {
                   const SizedBox(height: 12),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(4),
-                    child: const LinearProgressIndicator(
-                      value: 0.65,
-                      backgroundColor: Color(0xFFE0F2F1),
+                    child: LinearProgressIndicator(
+                      value: _dailyProgress,
+                      backgroundColor: const Color(0xFFE0F2F1),
                       color: AppColors.primary,
                       minHeight: 8,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text('65% Complete', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                  Text('${(_dailyProgress * 100).round()}% Complete', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                   const SizedBox(height: 12),
                   const Divider(),
                   const SizedBox(height: 4),
@@ -126,7 +194,7 @@ class _PhaseChecklistScreenState extends State<PhaseChecklistScreen> {
                   checked: task['checked'] as bool,
                   onChanged: (val) {
                     setState(() {
-                      _tasks[index]['checked'] = val ?? false;
+                      task['checked'] = val ?? false;
                     });
                   },
                 );

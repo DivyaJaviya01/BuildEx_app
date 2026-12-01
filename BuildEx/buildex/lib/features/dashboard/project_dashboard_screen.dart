@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/theme/app_colors.dart';
 import '../../resources/widgets/app_bar.dart';
@@ -7,20 +8,71 @@ import '../../resources/widgets/info_card.dart';
 import '../../resources/widgets/primary_button.dart';
 import '../../resources/widgets/progress_ring.dart';
 import '../../resources/widgets/status_badge.dart';
+import '../../models/phase.dart';
 import '../reports/daily_report_audit_screen.dart';
 import 'widgets/mini_stat_card.dart';
 import 'widgets/summary_row.dart';
 
 // Owner: Divya. Figma: Project Dashboard.png.
-class ProjectDashboardScreen extends StatelessWidget {
+class ProjectDashboardScreen extends StatefulWidget {
   static const route = '/dashboard';
   const ProjectDashboardScreen({super.key});
+
+  @override
+  State<ProjectDashboardScreen> createState() => _ProjectDashboardScreenState();
+}
+
+class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
+  final String _projectId = 'p1';
+  String _projectName = 'Metro Line Phase 2A';
+  String _status = 'ACTIVE';
+  double _overallProgress = 0.65;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProject();
+  }
+
+  Future<void> _loadProject() async {
+    try {
+      final projectSnap = await FirebaseFirestore.instance
+          .collection('projects')
+          .doc(_projectId)
+          .get();
+      if (!mounted) return;
+      final p = projectSnap.data() ?? <String, dynamic>{};
+      final loadedName = (p['name'] ?? _projectName).toString();
+      final loadedStatus = (p['status'] ?? 'ACTIVE').toString();
+      final loadedProgress = ((p['overall_progress'] ?? 0) as num).toDouble();
+
+      final phaseSnap = await FirebaseFirestore.instance
+          .collection('phases')
+          .where('project_id', isEqualTo: _projectId)
+          .get();
+      if (!mounted) return;
+      final phases = phaseSnap.docs.map((d) => PhaseModel.fromJson(d.data())).toList();
+      final avg = phases.isEmpty
+          ? loadedProgress
+          : (phases.map((ph) => ph.progressPercent).reduce((a, b) => a + b) / phases.length).toDouble();
+
+      if (!mounted) return;
+      setState(() {
+        _projectName = loadedName;
+        _status = loadedStatus;
+        _overallProgress = avg;
+      });
+    } catch (e) {
+      // Keep the last known values if the fetch fails.
+      debugPrint('Dashboard load failed: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: BuildExAppBar(
-        title: 'Metro Line Phase 2A',
+        title: _projectName,
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_none),
@@ -41,16 +93,16 @@ class ProjectDashboardScreen extends StatelessWidget {
             title: 'North Corridor Sector 7',
           ),
           const SizedBox(height: 12),
-          const InfoCard(
+          InfoCard(
             child: Row(
               children: [
-                ProgressRing(progress: 0.65, size: 80),
+                ProgressRing(progress: _overallProgress, size: 80),
                 SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      StatusBadge(label: 'STATUS: ACTIVE', color: AppColors.primary),
+                      StatusBadge(label: 'STATUS: $_status', color: AppColors.primary),
                       SizedBox(height: 8),
                       Row(children: [
                         Icon(Icons.calendar_today_outlined, size: 14, color: AppColors.textSecondary),

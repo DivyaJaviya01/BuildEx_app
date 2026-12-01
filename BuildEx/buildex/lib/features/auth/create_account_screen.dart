@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../resources/theme/app_colors.dart';
 import '../projects/my_projects_screen.dart';
@@ -41,7 +43,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     super.dispose();
   }
 
-  void _handleSignUp() {
+  Future<void> _handleSignUp() async {
     if (_formKey.currentState?.validate() ?? false) {
       if (_selectedRole == null) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -50,8 +52,35 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         return;
       }
 
-      // Navigate to My Projects screen on successful account creation
-      Navigator.pushReplacementNamed(context, MyProjectsScreen.route);
+      try {
+        final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+        );
+        await credential.user?.updateDisplayName(_fullNameController.text.trim());
+
+        final String roleStr = _selectedRole == 'Contractor' ? 'CONTRACTOR' : 'BUILDER';
+        await FirebaseFirestore.instance.collection('users').doc(credential.user!.uid).set({
+          'user_id': credential.user!.uid,
+          'name': _fullNameController.text.trim(),
+          'email': _emailController.text.trim(),
+          'role': roleStr,
+        });
+
+        if (!mounted) return;
+        // Navigate to My Projects screen on successful account creation
+        Navigator.pushReplacementNamed(context, MyProjectsScreen.route, arguments: {'role': roleStr});
+      } on FirebaseAuthException catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message ?? 'Sign up failed. Please try again.')),
+        );
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('An unexpected error occurred. Please try again.')),
+        );
+      }
     }
   }
 
@@ -452,7 +481,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          onPressed: _handleSignUp,
+                          onPressed: () async {
+                            await _handleSignUp();
+                          },
                           child: const Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [

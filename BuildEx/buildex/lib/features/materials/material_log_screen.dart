@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/alert_banner.dart';
@@ -36,7 +37,7 @@ class _MaterialLogScreenState extends State<MaterialLogScreen> {
     super.dispose();
   }
 
-  void _addToRecord() {
+  Future<void> _addToRecord() async {
     if (_selectedMaterial == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select a material type')),
@@ -46,6 +47,23 @@ class _MaterialLogScreenState extends State<MaterialLogScreen> {
     if (_quantityController.text.isEmpty || double.tryParse(_quantityController.text) == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please enter a valid quantity')),
+      );
+      return;
+    }
+
+    try {
+      await FirebaseFirestore.instance.collection('daily_material_usages').add({
+        'usage_id': 'dmu${DateTime.now().millisecondsSinceEpoch}',
+        'project_id': 'p1',
+        'date': DateTime.now().toIso8601String().substring(0, 10),
+        'material_name': _selectedMaterial!,
+        'quantity': double.tryParse(_quantityController.text),
+        'unit': _selectedUnit,
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to log material usage: $e')),
       );
       return;
     }
@@ -63,6 +81,7 @@ class _MaterialLogScreenState extends State<MaterialLogScreen> {
       _selectedMaterial = null;
     });
 
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Added to record!'), duration: Duration(seconds: 2)),
     );
@@ -83,13 +102,14 @@ class _MaterialLogScreenState extends State<MaterialLogScreen> {
     }
   }
 
-  void _saveMaterialLog() {
+  Future<void> _saveMaterialLog() async {
     if (_entries.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No entries to save')),
       );
       return;
     }
+    // Entries added via "ADD TO RECORD" are persisted to Firestore on creation.
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Material log saved successfully!'), duration: Duration(seconds: 2)),
     );

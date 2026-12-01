@@ -1,11 +1,42 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/theme/app_colors.dart';
 
 // Owner: Jainil. Figma: Daily Report Summary.
-class DailyReportSummaryScreen extends StatelessWidget {
+class DailyReportSummaryScreen extends StatefulWidget {
   static const route = '/report-summary';
   const DailyReportSummaryScreen({super.key});
+
+  @override
+  State<DailyReportSummaryScreen> createState() => _DailyReportSummaryScreenState();
+}
+
+class _DailyReportSummaryScreenState extends State<DailyReportSummaryScreen> {
+  final String _projectId = 'p1';
+
+  Future<void> _submitDailyReport() async {
+    try {
+      await FirebaseFirestore.instance.collection('daily_logs').add({
+        'log_id': 'dl${DateTime.now().millisecondsSinceEpoch}',
+        'project_id': _projectId,
+        'date': DateTime.now().toIso8601String().substring(0, 10),
+        'notes': 'Daily report submitted from BuildEx field app.',
+        'machinery_hours': 0,
+        'status': 'SUBMITTED',
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Daily report submitted successfully!')),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to submit daily report: $e')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +51,11 @@ class DailyReportSummaryScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_none),
-            onPressed: () {},
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Notifications coming soon!')),
+              );
+            },
           ),
         ],
       ),
@@ -627,7 +662,9 @@ class DailyReportSummaryScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
-                onPressed: () {},
+                onPressed: () async {
+                  await _submitDailyReport();
+                },
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: const [

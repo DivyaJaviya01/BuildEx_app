@@ -1,4 +1,6 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../../models/phase.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/status_badge.dart';
 import '../../resources/widgets/info_card.dart';
@@ -14,33 +16,81 @@ import '../reports/daily_report_summary_screen.dart';
 import '../checklist/phase_checklist_screen.dart';
 
 // Owner: Jainil. Figma: Project Hub (contractor action grid + SUBMIT DAILY REPORT).
-class ProjectHubScreen extends StatelessWidget {
+class ProjectHubScreen extends StatefulWidget {
   static const route = '/hub';
   const ProjectHubScreen({super.key});
+
+  @override
+  State<ProjectHubScreen> createState() => _ProjectHubScreenState();
+}
+
+class _ProjectHubScreenState extends State<ProjectHubScreen> {
+  final String _projectId = 'p1';
+  String _projectName = 'Metro Line Phase 2A';
+  String _status = 'ACTIVE';
+  double _progress = 0.65;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProject();
+  }
+
+  Future<void> _loadProject() async {
+    try {
+      final projectSnap = await FirebaseFirestore.instance
+          .collection('projects')
+          .doc(_projectId)
+          .get();
+      if (!mounted) return;
+      final p = projectSnap.data() ?? <String, dynamic>{};
+      final loadedName = (p['name'] ?? _projectName).toString();
+      final loadedStatus = (p['status'] ?? 'ACTIVE').toString();
+
+      final phaseSnap = await FirebaseFirestore.instance
+          .collection('phases')
+          .where('project_id', isEqualTo: _projectId)
+          .get();
+      if (!mounted) return;
+      final phases = phaseSnap.docs.map((d) => PhaseModel.fromJson(d.data())).toList();
+      final avg = phases.isEmpty
+          ? _progress
+          : (phases.map((ph) => ph.progressPercent).reduce((a, b) => a + b) / phases.length).toDouble();
+
+      if (!mounted) return;
+      setState(() {
+        _projectName = loadedName;
+        _status = loadedStatus;
+        _progress = avg;
+      });
+    } catch (e) {
+      debugPrint('Project Hub load failed: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const BuildExAppBar(title: 'Project Hub'),
+      appBar: BuildExAppBar(title: _projectName),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Header
-            const Row(
+            Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Metro Line Phase 2A',
-                  style: TextStyle(
+                  _projectName,
+                  style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                     color: AppColors.textPrimary,
                   ),
                 ),
-                StatusBadge(label: 'ACTIVE', color: AppColors.primary),
+                StatusBadge(label: _status, color: AppColors.primary),
               ],
             ),
             const SizedBox(height: 4),
@@ -58,7 +108,7 @@ class ProjectHubScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                  const Row(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
@@ -69,7 +119,7 @@ class ProjectHubScreen extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '65%',
+                        '${(_progress * 100).round()}%',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 18,
@@ -82,7 +132,7 @@ class ProjectHubScreen extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(4),
                     child: LinearProgressIndicator(
-                      value: 0.65,
+                      value: _progress,
                       minHeight: 8,
                       backgroundColor: AppColors.primary.withValues(alpha: 0.15),
                       valueColor: const AlwaysStoppedAnimation(AppColors.primary),

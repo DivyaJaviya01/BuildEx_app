@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/theme/app_colors.dart';
 import '../../resources/widgets/app_bar.dart';
@@ -8,9 +9,47 @@ import '../profile/my_profile_screen.dart';
 import 'invite_member_screen.dart';
 
 // Owner: Krisha. Figma: My Team.
-class MyTeamScreen extends StatelessWidget {
+class MyTeamScreen extends StatefulWidget {
   static const route = '/team';
   const MyTeamScreen({super.key});
+
+  @override
+  State<MyTeamScreen> createState() => _MyTeamScreenState();
+}
+
+class _MyTeamScreenState extends State<MyTeamScreen> {
+  final List<Map<String, dynamic>> _members = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMembers();
+  }
+
+  Future<void> _loadMembers() async {
+    try {
+      final snap = await FirebaseFirestore.instance.collection('users').get();
+      if (!mounted) return;
+      final members = <Map<String, dynamic>>[];
+      for (final d in snap.docs) {
+        final data = d.data();
+        final role = (data['role'] ?? 'CONTRACTOR').toString();
+        members.add({
+          'user_id': (data['user_id'] ?? d.id).toString(),
+          'name': (data['name'] ?? 'Unknown').toString(),
+          'email': (data['email'] ?? '').toString(),
+          'role': role,
+          'is_offsite': false,
+        });
+      }
+      if (!mounted) return;
+      setState(() => _members
+        ..clear()
+        ..addAll(members));
+    } catch (e) {
+      debugPrint('Team load failed: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +74,11 @@ class MyTeamScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
-            onPressed: () {},
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Notifications coming soon!')),
+              );
+            },
           ),
         ],
       ),
@@ -177,49 +220,24 @@ class MyTeamScreen extends StatelessWidget {
               ),
               const SizedBox(height: 14),
 
-              // Member Card 1: Rajesh Kumar
-              _buildMemberCard(
-                name: 'Rajesh Kumar',
-                role: 'Mason Lead',
-                location: 'Skyline Tower A',
-                isOffsite: false,
-                avatarBg: const Color(0xFF3B82F6),
-                avatarIcon: Icons.person,
-              ),
-              const SizedBox(height: 12),
-
-              // Member Card 2: Ananya Sharma
-              _buildMemberCard(
-                name: 'Ananya Sharma',
-                role: 'Safety Officer',
-                location: 'Metropolis Hub',
-                isOffsite: false,
-                avatarBg: const Color(0xFF10B981),
-                avatarIcon: Icons.face_rounded,
-              ),
-              const SizedBox(height: 12),
-
-              // Member Card 3: David Chen (OFF-SITE)
-              _buildMemberCard(
-                name: 'David Chen',
-                role: 'Electrician Specialist',
-                lastSeen: 'Last seen: 4h ago',
-                isOffsite: true,
-                avatarBg: const Color(0xFF8B5CF6),
-                avatarIcon: Icons.engineering_rounded,
-              ),
-              const SizedBox(height: 12),
-
-              // Member Card 4: Vikram Singh
-              _buildMemberCard(
-                name: 'Vikram Singh',
-                role: 'Structural Engineer',
-                location: 'Skyline Tower A',
-                isOffsite: false,
-                avatarBg: const Color(0xFFF59E0B),
-                avatarIcon: Icons.construction_rounded,
-              ),
-              const SizedBox(height: 24),
+              if (_members.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Text('No team members found.'),
+                )
+              else
+                ..._members.map((m) {
+                  final name = (m['name'] as String).toString();
+                  final role = (m['role'] as String).toString();
+                  return _buildMemberCard(
+                    name: name,
+                    role: role,
+                    location: null,
+                    isOffsite: false,
+                    avatarBg: const Color(0xFF0C6B6D),
+                    avatarIcon: Icons.person,
+                  );
+                }),
             ],
           ),
         ),

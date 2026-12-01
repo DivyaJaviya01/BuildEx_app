@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/theme/app_colors.dart';
 import '../../resources/widgets/app_bar.dart';
@@ -50,21 +51,39 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
     super.dispose();
   }
 
-  void _sendInvitation() {
+  Future<void> _sendInvitation() async {
     if (_formKey.currentState!.validate()) {
       final email = _emailController.text.trim();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Invitation sent successfully to ${email.isEmpty ? "team member" : email}!'),
-          backgroundColor: const Color(0xFF0D9488),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-      Future.delayed(const Duration(seconds: 1), () {
-        if (mounted) {
-          Navigator.pop(context);
-        }
-      });
+      try {
+        await FirebaseFirestore.instance.collection('invitations').add({
+          'invitation_id': 'inv${DateTime.now().millisecondsSinceEpoch}',
+          'project_id': _selectedProject ?? 'p1',
+          'name': _nameController.text.trim(),
+          'email': email,
+          'phone': _phoneController.text.trim(),
+          'role': _selectedRole ?? 'Subcontractor',
+          'status': 'PENDING',
+          'created_at': Timestamp.now(),
+        });
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Invitation sent successfully to ${email.isEmpty ? "team member" : email}!'),
+            backgroundColor: const Color(0xFF0D9488),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+        Future.delayed(const Duration(seconds: 1), () {
+          if (mounted) {
+            Navigator.pop(context);
+          }
+        });
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to send invitation: $e')),
+        );
+      }
     }
   }
 

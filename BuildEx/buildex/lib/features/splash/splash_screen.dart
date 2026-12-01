@@ -1,6 +1,10 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../resources/theme/app_colors.dart';
 import '../auth/sign_in_screen.dart';
+import '../projects/my_projects_screen.dart';
 
 // Owner: Krisha. Figma: Splash Screen (first frame, right tree top).
 class SplashScreen extends StatefulWidget {
@@ -14,6 +18,7 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _progressAnimation;
+  Timer? _navTimer;
 
   @override
   void initState() {
@@ -27,16 +32,21 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     );
     _controller.forward();
 
-    // Auto-navigate to Sign In Screen after loading
-    Future.delayed(const Duration(milliseconds: 2200), () {
+    // Navigate based on Firebase auth state after loading
+    _navTimer = Timer(const Duration(milliseconds: 2200), () {
       if (mounted) {
-        Navigator.pushReplacementNamed(context, SignInScreen.route);
+        final user = FirebaseAuth.instance.currentUser;
+        Navigator.pushReplacementNamed(
+          context,
+          user == null ? SignInScreen.route : MyProjectsScreen.route,
+        );
       }
     });
   }
 
   @override
   void dispose() {
+    _navTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
