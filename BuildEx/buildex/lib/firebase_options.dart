@@ -56,7 +56,6 @@ class DefaultFirebaseOptions {
     projectId: 'buildex-b53ef',
     storageBucket: 'buildex-b53ef.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'REPLACE_WITH_FIREBASE_IOS_API_KEY',
     appId: '1:536641795329:ios:64e6ccabd7b811f719d700',
@@ -65,7 +64,6 @@ class DefaultFirebaseOptions {
     storageBucket: 'buildex-b53ef.firebasestorage.app',
     iosBundleId: 'com.example.buildex',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'REPLACE_WITH_FIREBASE_IOS_API_KEY',
     appId: '1:536641795329:ios:64e6ccabd7b811f719d700',
