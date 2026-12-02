@@ -8,6 +8,12 @@ class AppColors {
   static const Color accent = Color(0xFFFFC800);
   static const Color navBg = Color(0xFFF6EAC6);
   static const Color navInactive = Color(0xFF8A7B5C);
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color surfaceVariant = Color(0xFFF8FAFC);
+  static const Color border = Color(0xFFE2E8F0);
+  static const Color divider = Color(0xFFF1F5F9);
+  static const Color overlay = Color(0x1F000000);
+  static const Color scaffold = Color(0xFFEFFBF9);
   static const Color background = Color(0xFFF2F8F8);
   static const Color card = Color(0xFFFFFFFF);
   static const Color textPrimary = Color(0xFF1F2D2E);

@@ -1,5 +1,1 @@
-{
-  "firestore": {
-    "rules": "firestore.rules"
-  }
-}
+{"firestore":{"rules":"firestore.rules"},"flutter":{"platforms":{"android":{"default":{"projectId":"buildex-b53ef","appId":"1:536641795329:android:492dd51e4ba551ad19d700","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"buildex-b53ef","configurations":{"android":"1:536641795329:android:492dd51e4ba551ad19d700","ios":"1:536641795329:ios:64e6ccabd7b811f719d700","macos":"1:536641795329:ios:64e6ccabd7b811f719d700","web":"1:536641795329:web:2c0b29026514648019d700","windows":"1:536641795329:web:4c82066a032a884a19d700"}}}}}}
