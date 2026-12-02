@@ -81,9 +81,11 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
     Navigator.pushReplacementNamed(context, routes[i]);
   }
 
-  void _openProject() {
+  void _openProject(String projectId) {
     Navigator.pushNamed(
-        context, _isBuilder ? ProjectDashboardScreen.route : ProjectHubScreen.route);
+        context,
+        _isBuilder ? ProjectDashboardScreen.route : ProjectHubScreen.route,
+        arguments: {'projectId': projectId});
   }
 
   @override
@@ -173,7 +175,7 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
                 report: p['report']! as String,
                 progress: (p['progress']! as num).toDouble(),
                 warning: p['warning']! as bool,
-                onTap: _openProject,
+                onTap: () => _openProject((p['id'] as String?) ?? 'p1'),
               ),
             ),
         ],

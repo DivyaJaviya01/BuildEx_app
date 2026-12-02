@@ -18,14 +18,15 @@ import '../checklist/phase_checklist_screen.dart';
 // Owner: Jainil. Figma: Project Hub (contractor action grid + SUBMIT DAILY REPORT).
 class ProjectHubScreen extends StatefulWidget {
   static const route = '/hub';
-  const ProjectHubScreen({super.key});
+  final String? projectId;
+  const ProjectHubScreen({super.key, this.projectId});
 
   @override
   State<ProjectHubScreen> createState() => _ProjectHubScreenState();
 }
 
 class _ProjectHubScreenState extends State<ProjectHubScreen> {
-  final String _projectId = 'p1';
+  late final String _projectId;
   String _projectName = 'Metro Line Phase 2A';
   String _status = 'ACTIVE';
   double _progress = 0.65;
@@ -33,6 +34,7 @@ class _ProjectHubScreenState extends State<ProjectHubScreen> {
   @override
   void initState() {
     super.initState();
+    _projectId = widget.projectId ?? 'p1';
     _loadProject();
   }
 

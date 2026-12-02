@@ -16,14 +16,15 @@ import 'widgets/summary_row.dart';
 // Owner: Divya. Figma: Project Dashboard.png.
 class ProjectDashboardScreen extends StatefulWidget {
   static const route = '/dashboard';
-  const ProjectDashboardScreen({super.key});
+  final String? projectId;
+  const ProjectDashboardScreen({super.key, this.projectId});
 
   @override
   State<ProjectDashboardScreen> createState() => _ProjectDashboardScreenState();
 }
 
 class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
-  final String _projectId = 'p1';
+  late final String _projectId;
   String _projectName = 'Metro Line Phase 2A';
   String _status = 'ACTIVE';
   double _overallProgress = 0.65;
@@ -31,6 +32,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
   @override
   void initState() {
     super.initState();
+    _projectId = widget.projectId ?? 'p1';
     _loadProject();
   }
 
