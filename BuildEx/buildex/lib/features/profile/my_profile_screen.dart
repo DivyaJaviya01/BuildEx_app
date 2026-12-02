@@ -21,6 +21,9 @@ class MyProfileScreen extends StatefulWidget {
 class _MyProfileScreenState extends State<MyProfileScreen> {
   Map<String, dynamic>? _user;
   bool _isLoading = true;
+  bool _notificationsEnabled = true;
+  bool _siteAlertsEnabled = true;
+  String _appLanguage = 'English';
 
   String get _userId => FirebaseAuth.instance.currentUser?.uid ?? 'u1';
 
@@ -126,11 +129,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               Icons.notifications_none_rounded,
               color: Colors.white,
             ),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notifications coming soon!')),
-              );
-            },
+            onPressed: _openNotificationsSheet,
           ),
         ],
       ),
@@ -398,7 +397,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                             iconColor: AppColors.primary,
                             title: 'Notification Settings',
                             subtitle: 'Manage alerts and site updates',
-                            onTap: () {},
+                            onTap: _openNotificationsSheet,
                           ),
                           const Divider(color: Color(0xFFF1F5F9), height: 1),
 
@@ -408,8 +407,8 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                             iconBg: const Color(0xFFCCFBF1),
                             iconColor: AppColors.primary,
                             title: 'App Language',
-                            subtitle: 'English (United States)',
-                            onTap: () {},
+                            subtitle: _appLanguage,
+                            onTap: _openLanguageSheet,
                           ),
                           const Divider(color: Color(0xFFF1F5F9), height: 1),
 
@@ -420,7 +419,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                             iconColor: AppColors.primary,
                             title: 'Help & Support',
                             subtitle: 'FAQs and technical assistance',
-                            onTap: () {},
+                            onTap: _openHelpSheet,
                           ),
                           const Divider(color: Color(0xFFF1F5F9), height: 1),
 
@@ -448,6 +447,152 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                 ),
               ),
       ),
+    );
+  }
+
+  Future<void> _openNotificationsSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setState) => Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'NOTIFICATION SETTINGS',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B), fontFamily: 'Inter'),
+                ),
+                const SizedBox(height: 10),
+                _buildSwitchTile(context, setState, 'Push Notifications', _notificationsEnabled, (v) => setState(() => _notificationsEnabled = v)),
+                _buildSwitchTile(context, setState, 'Site Alerts', _siteAlertsEnabled, (v) => setState(() => _siteAlertsEnabled = v)),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.accent,
+                      foregroundColor: const Color(0xFF1F2D2E),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: const Text('CLOSE', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.0, color: Color(0xFF1F2D2E), fontFamily: 'Inter')),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSwitchTile(BuildContext context, StateSetter setState, String title, bool value, ValueChanged<bool> onChanged) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF1E293B), fontFamily: 'Inter')),
+      trailing: Switch(value: value, onChanged: onChanged, activeThumbColor: AppColors.primary),
+    );
+  }
+
+  Future<void> _openLanguageSheet() async {
+    final languages = <String>['English', 'Hindi'];
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setState) => Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('SELECT APP LANGUAGE', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B), fontFamily: 'Inter')),
+                const SizedBox(height: 10),
+                ...languages.map((lang) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(lang, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF1E293B), fontFamily: 'Inter')),
+                  trailing: IconButton(
+                    icon: Icon(
+                      _appLanguage == lang ? Icons.check_circle_rounded : Icons.circle_outlined,
+                      color: _appLanguage == lang ? AppColors.primary : const Color(0xFF94A3B8),
+                      size: 26,
+                    ),
+                    onPressed: () => setState(() => _appLanguage = lang),
+                  ),
+                )),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.accent,
+                      foregroundColor: const Color(0xFF1F2D2E),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: const Text('CLOSE', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.0, color: Color(0xFF1F2D2E), fontFamily: 'Inter')),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _openHelpSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (sheetContext) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('HELP & SUPPORT', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B), fontFamily: 'Inter')),
+              const SizedBox(height: 10),
+              const Text('FAQs and technical assistance', style: TextStyle(fontSize: 14, color: Color(0xFF64748B), fontFamily: 'Inter')),
+              const SizedBox(height: 16),
+              const Text('Support Email: support@buildex.com', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.primary, fontFamily: 'Inter')),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Support request received. We will reach out soon!')));
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: const Color(0xFF1F2D2E),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: const Text('CONTACT SUPPORT', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.0, color: Color(0xFF1F2D2E), fontFamily: 'Inter')),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

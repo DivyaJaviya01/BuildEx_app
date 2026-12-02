@@ -43,6 +43,27 @@ class _MyTeamScreenState extends State<MyTeamScreen> {
         });
       }
       if (!mounted) return;
+      // Also include pending invitations so newly added team members show up.
+      try {
+        final invSnap = await FirebaseFirestore.instance
+            .collection('invitations')
+            .where('status', isEqualTo: 'PENDING')
+            .get();
+        for (final d in invSnap.docs) {
+          final data = d.data();
+          members.add({
+            'user_id': (data['invitation_id'] ?? d.id).toString(),
+            'name': (data['name'] ?? 'Unknown').toString(),
+            'email': (data['email'] ?? '').toString(),
+            'role': (data['role'] ?? 'CONTRACTOR').toString(),
+            'is_offsite': false,
+            'status': (data['status'] ?? 'PENDING').toString(),
+          });
+        }
+      } catch (e) {
+        debugPrint('Invitations load failed: $e');
+      }
+      if (!mounted) return;
       setState(() => _members
         ..clear()
         ..addAll(members));
@@ -98,7 +119,10 @@ class _MyTeamScreenState extends State<MyTeamScreen> {
         backgroundColor: AppColors.accent,
         elevation: 4,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        onPressed: () => Navigator.pushNamed(context, InviteMemberScreen.route),
+        onPressed: () async {
+          await Navigator.pushNamed(context, InviteMemberScreen.route);
+          _loadMembers();
+        },
         child: const Icon(Icons.person_add_alt_1_rounded, size: 24, color: Color(0xFF1F2D2E)),
       ),
       body: SafeArea(
