@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/theme/app_colors.dart';
+import '../notifications/notification_bell.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/info_card.dart';
 import '../../resources/widgets/primary_button.dart';
@@ -65,14 +66,7 @@ class _MaterialStockScreenState extends State<MaterialStockScreen> {
       appBar: BuildExAppBar(
         title: 'Material Stock Panel',
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_none),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notifications coming soon!')),
-              );
-            },
-          ),
+          const NotificationBell(),
         ],
       ),
       body: _isLoading

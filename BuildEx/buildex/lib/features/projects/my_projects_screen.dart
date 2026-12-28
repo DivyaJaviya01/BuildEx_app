@@ -2,15 +2,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../resources/theme/app_colors.dart';
+import '../notifications/notification_bell.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/bottom_nav_bar.dart';
 import '../../resources/widgets/search_field.dart';
 import '../../data/mock_data.dart';
 import '../hub/project_hub_screen.dart';
 import '../dashboard/project_dashboard_screen.dart';
-import '../tasks/my_tasks_screen.dart';
-import '../team/my_team_screen.dart';
-import '../profile/my_profile_screen.dart';
+import '../navigation/main_tabs.dart';
 import 'add_project_screen.dart';
 import 'widgets/project_card.dart';
 import 'widgets/quick_action_card.dart';
@@ -59,6 +58,7 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
       setState(() {
         _projects = snap.docs.map((d) => <String, dynamic>{
           'id': (d.data()['project_id'] ?? d.id).toString(),
+          'docId': d.id,
           'name': (d.data()['name'] ?? '').toString(),
           'location': (d.data()['location'] ?? '').toString(),
           'badge': (d.data()['status'] ?? 'ACTIVE').toString(),
@@ -76,9 +76,7 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
   }
 
   void _goTab(int i) {
-    const routes = [MyProjectsScreen.route, MyTasksScreen.route, MyTeamScreen.route, MyProfileScreen.route];
-    if (i == 0) return;
-    Navigator.pushReplacementNamed(context, routes[i]);
+    switchToTab(context, i, currentIndex: 0);
   }
 
   void _openProject(String projectId) {
@@ -86,6 +84,62 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
         context,
         _isBuilder ? ProjectDashboardScreen.route : ProjectHubScreen.route,
         arguments: {'projectId': projectId});
+  }
+
+  // Open the Add Project form, then reload so the new project shows up.
+  Future<void> _openAddProject() async {
+    await Navigator.pushNamed(context, AddProjectScreen.route);
+    if (!mounted) return;
+    await _loadProjects();
+  }
+
+  // Confirm, then delete the project from Firestore and the local list.
+  Future<void> _deleteProject(Map<String, dynamic> project) async {
+    final name = (project['name'] ?? 'this project').toString();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete project?'),
+        content: Text('Remove "$name" from your project list? This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final docId = project['docId']?.toString();
+    if (docId != null) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('projects')
+            .doc(docId)
+            .delete();
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not delete project: $e')),
+        );
+        return;
+      }
+    }
+
+    if (!mounted) return;
+    setState(() => _projects.removeWhere((p) => p['id'] == project['id']));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('"$name" deleted')),
+    );
+
+    // Re-sync with Firestore in case other projects changed too.
+    await _loadProjects();
   }
 
   @override
@@ -106,40 +160,17 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
             icon: Icon(_isBuilder ? Icons.business_outlined : Icons.engineering_outlined),
             onPressed: () => setState(() => _isBuilder = !_isBuilder),
           ),
-          IconButton(
-            icon: const Icon(Icons.notifications_none),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notifications coming soon!')),
-              );
-            },
-          ),
+          const NotificationBell(),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('${_projects.where((p) => (p['badge'] ?? '') == 'ACTIVE').length} Active Projects', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-                  const Text('Q3 Performance Cycle', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                ],
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(20)),
-                child: const Row(
-                  children: [
-                    Icon(Icons.filter_list, size: 16),
-                    SizedBox(width: 4),
-                    Text('Filter', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                  ],
-                ),
-              ),
+              Text('${_projects.where((p) => (p['badge'] ?? '') == 'ACTIVE').length} Active Projects', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+              const Text('Q3 Performance Cycle', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             ],
           ),
           const SizedBox(height: 12),
@@ -154,7 +185,7 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
                 label: 'New Project',
                 icon: Icons.add_circle,
                 highlighted: true,
-                onTap: () => Navigator.pushNamed(context, AddProjectScreen.route),
+                onTap: _openAddProject,
               ),
               const SizedBox(width: 12),
               QuickActionCard(
@@ -176,6 +207,7 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
                 progress: (p['progress']! as num).toDouble(),
                 warning: p['warning']! as bool,
                 onTap: () => _openProject((p['id'] as String?) ?? 'p1'),
+                onDelete: () => _deleteProject(p),
               ),
             ),
         ],
@@ -183,7 +215,7 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> {
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColors.accent,
         foregroundColor: AppColors.textPrimary,
-        onPressed: () => Navigator.pushNamed(context, AddProjectScreen.route),
+        onPressed: _openAddProject,
         child: const Icon(Icons.add),
       ),
       bottomNavigationBar: BuildExBottomNav(currentIndex: 0, onTap: _goTab),

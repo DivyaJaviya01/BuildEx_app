@@ -5,6 +5,7 @@ import '../../resources/widgets/checklist_row.dart';
 import '../../resources/widgets/primary_button.dart';
 import '../../resources/widgets/section_header.dart';
 import '../../resources/theme/app_colors.dart';
+import '../notifications/notification_bell.dart';
 import '../tasks/add_task_screen.dart';
 import 'phase_progress_screen.dart';
 
@@ -110,14 +111,7 @@ class _PhaseChecklistScreenState extends State<PhaseChecklistScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_none),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notifications coming soon!')),
-              );
-            },
-          ),
+          const NotificationBell(),
         ],
       ),
       body: SingleChildScrollView(

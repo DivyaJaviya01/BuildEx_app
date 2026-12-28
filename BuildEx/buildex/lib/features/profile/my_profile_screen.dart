@@ -2,12 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../resources/theme/app_colors.dart';
+import '../notifications/notification_bell.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/bottom_nav_bar.dart';
 import '../auth/sign_in_screen.dart';
-import '../projects/my_projects_screen.dart';
-import '../tasks/my_tasks_screen.dart';
-import '../team/my_team_screen.dart';
+import '../navigation/main_tabs.dart';
 
 // Owner: Krisha. Figma: My Profile.
 class MyProfileScreen extends StatefulWidget {
@@ -124,26 +123,12 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           ),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.notifications_none_rounded,
-              color: Colors.white,
-            ),
-            onPressed: _openNotificationsSheet,
-          ),
+          const NotificationBell(color: Colors.white),
         ],
       ),
       bottomNavigationBar: BuildExBottomNav(
         currentIndex: 3,
-        onTap: (index) {
-          if (index == 0) {
-            Navigator.pushReplacementNamed(context, MyProjectsScreen.route);
-          } else if (index == 1) {
-            Navigator.pushReplacementNamed(context, MyTasksScreen.route);
-          } else if (index == 2) {
-            Navigator.pushReplacementNamed(context, MyTeamScreen.route);
-          }
-        },
+        onTap: (index) => switchToTab(context, index, currentIndex: 3),
       ),
       body: SafeArea(
         child: _isLoading
@@ -431,7 +416,15 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                             title: 'Logout',
                             subtitle: 'Securely sign out of account',
                             isDanger: true,
-                            onTap: () {
+                            onTap: () async {
+                              // Clear the Firebase Auth session before leaving,
+                              // otherwise the splash screen restores the user.
+                              try {
+                                await FirebaseAuth.instance.signOut();
+                              } catch (e) {
+                                debugPrint('Sign out failed: $e');
+                              }
+                              if (!context.mounted) return;
                               Navigator.pushNamedAndRemoveUntil(
                                 context,
                                 SignInScreen.route,

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/theme/app_colors.dart';
+import '../notifications/notification_bell.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/bottom_nav_bar.dart';
 import '../../resources/widgets/hero_image_card.dart';
@@ -10,6 +11,8 @@ import '../../resources/widgets/progress_ring.dart';
 import '../../resources/widgets/status_badge.dart';
 import '../../models/phase.dart';
 import '../reports/daily_report_audit_screen.dart';
+import '../attendance/worker_attendance_screen.dart';
+import '../navigation/main_tabs.dart';
 import 'widgets/mini_stat_card.dart';
 import 'widgets/summary_row.dart';
 
@@ -76,14 +79,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
       appBar: BuildExAppBar(
         title: _projectName,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_none),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notifications coming soon!')),
-              );
-            },
-          ),
+          const NotificationBell(),
         ],
       ),
       body: ListView(
@@ -143,15 +139,20 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            const InfoCard(
+            InfoCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('DAILY SUMMARY', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                  SummaryRow(title: 'Daily Progress', subtitle: 'Completed', done: true),
-                  SummaryRow(title: 'Worker Attendance', subtitle: '10 / 12 Present', done: true),
-                  SummaryRow(title: 'Material Log', subtitle: '50 Bags Cement used', done: true),
-                  SummaryRow(title: 'Open Issues', subtitle: '1 Critical Defect', alert: true),
+                  const Text('DAILY SUMMARY', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  const SummaryRow(title: 'Daily Progress', subtitle: 'Completed', done: true),
+                  SummaryRow(
+                    title: 'Worker Attendance',
+                    subtitle: '10 / 12 Present',
+                    done: true,
+                    onTap: () => Navigator.pushNamed(context, WorkerAttendanceScreen.route),
+                  ),
+                  const SummaryRow(title: 'Material Log', subtitle: '50 Bags Cement used', done: true),
+                  const SummaryRow(title: 'Open Issues', subtitle: '1 Critical Defect', alert: true),
                 ],
               ),
             ),
@@ -162,7 +163,10 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
             ),
           ],
         ),
-      bottomNavigationBar: const BuildExBottomNav(currentIndex: 0),
+      bottomNavigationBar: BuildExBottomNav(
+        currentIndex: 0,
+        onTap: (index) => switchToTab(context, index),
+      ),
     );
   }
 }

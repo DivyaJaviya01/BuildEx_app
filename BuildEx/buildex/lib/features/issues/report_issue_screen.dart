@@ -6,6 +6,7 @@ import '../../resources/widgets/severity_chips.dart';
 import '../../resources/widgets/capture_box.dart';
 import '../../resources/widgets/primary_button.dart';
 import '../../resources/theme/app_colors.dart';
+import '../notifications/notification_bell.dart';
 
 // Owner: Jainil. Figma: Report Issue / Defect.
 class ReportIssueScreen extends StatefulWidget {
@@ -105,14 +106,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_none),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notifications coming soon!')),
-              );
-            },
-          ),
+          const NotificationBell(),
         ],
       ),
       body: Form(

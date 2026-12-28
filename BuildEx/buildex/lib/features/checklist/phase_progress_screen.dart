@@ -2,10 +2,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../models/phase.dart';
 import '../../resources/theme/app_colors.dart';
+import '../notifications/notification_bell.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/bottom_nav_bar.dart';
 import '../../resources/widgets/info_card.dart';
 import '../../resources/widgets/progress_ring.dart';
+import '../navigation/main_tabs.dart';
 import 'widgets/phase_progress_row.dart';
 
 // Owner: Divya. Figma: Phase Progress.png (-1 variant is identical + tab bar).
@@ -79,14 +81,7 @@ class _PhaseProgressScreenState extends State<PhaseProgressScreen> {
       appBar: BuildExAppBar(
         title: 'Phase Progress',
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_none),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notifications coming soon!')),
-              );
-            },
-          ),
+          const NotificationBell(),
         ],
       ),
       body: _isLoading
@@ -132,7 +127,10 @@ class _PhaseProgressScreenState extends State<PhaseProgressScreen> {
                     ),
               ],
             ),
-      bottomNavigationBar: const BuildExBottomNav(currentIndex: 0),
+      bottomNavigationBar: BuildExBottomNav(
+        currentIndex: 0,
+        onTap: (index) => switchToTab(context, index),
+      ),
     );
   }
 }

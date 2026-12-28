@@ -12,6 +12,7 @@ class ProjectCard extends StatelessWidget {
   final double progress;
   final bool warning;
   final VoidCallback? onTap;
+  final VoidCallback? onDelete;
   const ProjectCard({
     super.key,
     required this.name,
@@ -21,6 +22,7 @@ class ProjectCard extends StatelessWidget {
     required this.progress,
     this.warning = false,
     this.onTap,
+    this.onDelete,
   });
 
   @override
@@ -44,7 +46,26 @@ class ProjectCard extends StatelessWidget {
                   const Spacer(),
                   const Icon(Icons.bar_chart_outlined, size: 20, color: AppColors.textSecondary),
                   const SizedBox(width: 4),
-                  const Icon(Icons.more_vert, size: 20, color: AppColors.textSecondary),
+                  PopupMenuButton<String>(
+                    icon: const Icon(Icons.more_vert, size: 20, color: AppColors.textSecondary),
+                    tooltip: 'Project options',
+                    padding: EdgeInsets.zero,
+                    onSelected: (value) {
+                      if (value == 'delete') onDelete?.call();
+                    },
+                    itemBuilder: (context) => const [
+                      PopupMenuItem<String>(
+                        value: 'delete',
+                        child: Row(
+                          children: [
+                            Icon(Icons.delete_outline, size: 18, color: AppColors.danger),
+                            SizedBox(width: 8),
+                            Text('Delete'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
               const SizedBox(height: 8),

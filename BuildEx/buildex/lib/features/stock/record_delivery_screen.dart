@@ -5,6 +5,7 @@ import '../../resources/widgets/app_date_field.dart';
 import '../../resources/widgets/app_dropdown.dart';
 import '../../resources/widgets/app_text_field.dart';
 import '../../resources/widgets/primary_button.dart';
+import '../notifications/notification_bell.dart';
 
 // Owner: Divya. Figma: Record Stock Delivery.png.
 class RecordDeliveryScreen extends StatefulWidget {
@@ -57,11 +58,7 @@ class _RecordDeliveryScreenState extends State<RecordDeliveryScreen> {
     return Scaffold(
       appBar: BuildExAppBar(
         title: 'Record Stock Delivery',
-        actions: [IconButton(icon: const Icon(Icons.notifications_none), onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Notifications coming soon!')),
-          );
-        })],
+        actions: const [NotificationBell()],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/theme/app_colors.dart';
+import '../notifications/notification_bell.dart';
 
 // Owner: Jainil. Figma: Daily Report Summary.
 class DailyReportSummaryScreen extends StatefulWidget {
@@ -49,14 +50,7 @@ class _DailyReportSummaryScreenState extends State<DailyReportSummaryScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_none),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notifications coming soon!')),
-              );
-            },
-          ),
+          const NotificationBell(),
         ],
       ),
       body: SingleChildScrollView(

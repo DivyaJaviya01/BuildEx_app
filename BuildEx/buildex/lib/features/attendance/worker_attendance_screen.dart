@@ -7,7 +7,9 @@ import '../../resources/widgets/section_header.dart';
 import '../../resources/widgets/worker_tile.dart';
 import '../../resources/widgets/primary_button.dart';
 import '../../resources/theme/app_colors.dart';
+import '../notifications/notification_bell.dart';
 import '../../data/mock_data.dart';
+import 'attendance_history_screen.dart';
 
 // Owner: Jainil. Figma: Worker Attendance.
 class WorkerAttendanceScreen extends StatefulWidget {
@@ -156,13 +158,11 @@ class _WorkerAttendanceScreenState extends State<WorkerAttendanceScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications_none),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notifications coming soon!')),
-              );
-            },
+            icon: const Icon(Icons.history),
+            tooltip: 'Attendance History',
+            onPressed: () => Navigator.pushNamed(context, AttendanceHistoryScreen.route),
           ),
+          const NotificationBell(),
         ],
       ),
       body: SingleChildScrollView(

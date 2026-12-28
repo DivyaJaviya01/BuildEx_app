@@ -7,6 +7,7 @@ import '../../resources/widgets/filter_chips.dart';
 import '../../resources/widgets/info_card.dart';
 import '../../resources/widgets/status_badge.dart';
 import 'daily_report_audit_screen.dart';
+import '../navigation/main_tabs.dart';
 import 'widgets/report_history_card.dart';
 
 // Owner: Divya. Figma: Daily Reports History.png (title: Daily Reports).
@@ -168,7 +169,10 @@ class _DailyReportsHistoryScreenState extends State<DailyReportsHistoryScreen> {
                   }),
               ],
             ),
-      bottomNavigationBar: const BuildExBottomNav(currentIndex: 0),
+      bottomNavigationBar: BuildExBottomNav(
+        currentIndex: 0,
+        onTap: (index) => switchToTab(context, index),
+      ),
     );
   }
 }

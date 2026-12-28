@@ -1,11 +1,15 @@
+import 'dart:io';
+
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/capture_box.dart';
 import '../../resources/widgets/section_header.dart';
 import '../../resources/widgets/primary_button.dart';
 import '../../resources/theme/app_colors.dart';
+import '../notifications/notification_bell.dart';
 
 // Owner: Jainil. Figma: Site Photos.
 class SitePhotosScreen extends StatefulWidget {
@@ -25,11 +29,54 @@ class _SitePhotosScreenState extends State<SitePhotosScreen> {
   ];
 
   final FirebaseStorage _storage = FirebaseStorage.instance;
+  final ImagePicker _picker = ImagePicker();
+
+  void _showSnack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _timeLabel() {
+    final now = DateTime.now();
+    final hour12 = now.hour % 12 == 0 ? 12 : now.hour % 12;
+    final minute = now.minute.toString().padLeft(2, '0');
+    final period = now.hour < 12 ? 'AM' : 'PM';
+    return '$hour12:$minute $period';
+  }
+
+  Future<void> _pickFromGallery() async {
+    try {
+      final files = await _picker.pickMultiImage(imageQuality: 80);
+      if (files.isEmpty || !mounted) return;
+      setState(() {
+        for (final file in files) {
+          _photos.add({'path': file.path, 'time': _timeLabel()});
+        }
+      });
+    } catch (e) {
+      _showSnack('Could not open gallery: $e');
+    }
+  }
+
+  Future<void> _takePhoto() async {
+    try {
+      final file = await _picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 80,
+      );
+      if (file == null || !mounted) return;
+      setState(() {
+        _photos.add({'path': file.path, 'time': _timeLabel()});
+      });
+    } catch (e) {
+      _showSnack('Could not open camera: $e');
+    }
+  }
 
   void _showCaptureOptions() {
     showModalBottomSheet(
       context: context,
-      builder: (context) => Container(
+      builder: (sheetContext) => Container(
         padding: const EdgeInsets.all(16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -40,20 +87,16 @@ class _SitePhotosScreenState extends State<SitePhotosScreen> {
               leading: const Icon(Icons.camera_alt),
               title: const Text('Take Photo'),
               onTap: () {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Camera access coming soon!')),
-                );
+                Navigator.pop(sheetContext);
+                _takePhoto();
               },
             ),
             ListTile(
               leading: const Icon(Icons.photo_library),
               title: const Text('Choose from Gallery'),
               onTap: () {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Gallery access coming soon!')),
-                );
+                Navigator.pop(sheetContext);
+                _pickFromGallery();
               },
             ),
           ],
@@ -71,11 +114,19 @@ class _SitePhotosScreenState extends State<SitePhotosScreen> {
     }
     try {
       for (int i = 0; i < _photos.length; i++) {
+        final photo = _photos[i];
         final ref = _storage
             .ref('site_photos')
             .child('photo_${DateTime.now().millisecondsSinceEpoch}_$i.jpg');
-        final asset = await rootBundle.load(_photos[i]['asset']!);
-        await ref.putData(asset.buffer.asUint8List());
+        Uint8List bytes;
+        final filePath = photo['path'];
+        if (filePath != null) {
+          bytes = await File(filePath).readAsBytes();
+        } else {
+          final asset = await rootBundle.load(photo['asset']!);
+          bytes = asset.buffer.asUint8List();
+        }
+        await ref.putData(bytes);
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -101,14 +152,7 @@ class _SitePhotosScreenState extends State<SitePhotosScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_none),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notifications coming soon!')),
-              );
-            },
-          ),
+          const NotificationBell(),
         ],
       ),
       body: SingleChildScrollView(
@@ -164,7 +208,7 @@ class _SitePhotosScreenState extends State<SitePhotosScreen> {
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              children: _photos.map((photo) => _buildPhotoThumbnail(photo['asset']!, photo['time']!)).toList(),
+              children: _photos.map(_buildPhotoThumbnail).toList(),
             ),
             const SizedBox(height: 24),
 
@@ -212,17 +256,25 @@ class _SitePhotosScreenState extends State<SitePhotosScreen> {
     );
   }
 
-  Widget _buildPhotoThumbnail(String imageAsset, String time) {
+  Widget _buildPhotoThumbnail(Map<String, String> photo) {
+    final filePath = photo['path'];
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            imageAsset,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => Container(color: Colors.grey[300]),
-          ),
+          if (filePath != null)
+            Image.file(
+              File(filePath),
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Container(color: Colors.grey[300]),
+            )
+          else
+            Image.asset(
+              photo['asset'] ?? '',
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Container(color: Colors.grey[300]),
+            ),
           Positioned(
             right: 8,
             bottom: 8,
@@ -233,7 +285,7 @@ class _SitePhotosScreenState extends State<SitePhotosScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
-                time,
+                photo['time'] ?? '',
                 style: const TextStyle(
                   fontSize: 10,
                   color: Colors.white,

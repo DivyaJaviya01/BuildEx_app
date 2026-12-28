@@ -1,11 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../resources/theme/app_colors.dart';
+import '../notifications/notification_bell.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/bottom_nav_bar.dart';
 import '../projects/my_projects_screen.dart';
-import '../team/my_team_screen.dart';
-import '../profile/my_profile_screen.dart';
+import '../navigation/main_tabs.dart';
 import 'add_task_screen.dart';
 import 'task_detail_screen.dart';
 
@@ -270,27 +270,12 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
           },
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notifications coming soon!')),
-              );
-            },
-          ),
+          const NotificationBell(color: Colors.white),
         ],
       ),
       bottomNavigationBar: BuildExBottomNav(
         currentIndex: 1,
-        onTap: (index) {
-          if (index == 0) {
-            Navigator.pushReplacementNamed(context, MyProjectsScreen.route);
-          } else if (index == 2) {
-            Navigator.pushReplacementNamed(context, MyTeamScreen.route);
-          } else if (index == 3) {
-            Navigator.pushReplacementNamed(context, MyProfileScreen.route);
-          }
-        },
+        onTap: (index) => switchToTab(context, index, currentIndex: 1),
       ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColors.accent,

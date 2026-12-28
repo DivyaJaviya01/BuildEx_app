@@ -8,6 +8,7 @@ import '../../resources/widgets/primary_button.dart';
 import '../../resources/widgets/section_header.dart';
 import '../../resources/widgets/hero_image_card.dart';
 import '../../resources/theme/app_colors.dart';
+import '../notifications/notification_bell.dart';
 
 // Owner: Jainil. Figma: Material Log.
 class MaterialLogScreen extends StatefulWidget {
@@ -127,14 +128,7 @@ class _MaterialLogScreenState extends State<MaterialLogScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_none),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Notifications coming soon!')),
-              );
-            },
-          ),
+          const NotificationBell(),
         ],
       ),
       body: SingleChildScrollView(

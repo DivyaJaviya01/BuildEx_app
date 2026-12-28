@@ -29,6 +29,7 @@ import 'features/tasks/add_task_screen.dart';
 import 'features/team/my_team_screen.dart';
 import 'features/team/invite_member_screen.dart';
 import 'features/profile/my_profile_screen.dart';
+import 'features/notifications/notifications_screen.dart';
 
 // Only Divya edits this file. Members: add your screen widget import +
 // one route entry below, via PR. UI-only: no guards, no backend.
@@ -79,6 +80,7 @@ class BuildExApp extends StatelessWidget {
         MyTeamScreen.route: (_) => const MyTeamScreen(),
         InviteMemberScreen.route: (_) => const InviteMemberScreen(),
         MyProfileScreen.route: (_) => const MyProfileScreen(),
+        NotificationsScreen.route: (_) => const NotificationsScreen(),
       },
     );
   }

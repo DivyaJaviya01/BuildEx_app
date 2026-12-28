@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>BuildEx needs camera access so you can capture site photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>BuildEx needs access to your photos so you can attach site photos.</string>
 </dict>
 </plist>

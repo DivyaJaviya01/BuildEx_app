@@ -3,10 +3,7 @@ import 'package:flutter/material.dart';
 import '../../resources/theme/app_colors.dart';
 import '../../resources/widgets/app_bar.dart';
 import '../../resources/widgets/bottom_nav_bar.dart';
-import '../projects/my_projects_screen.dart';
-import '../tasks/my_tasks_screen.dart';
-import '../profile/my_profile_screen.dart';
-import 'my_team_screen.dart';
+import '../navigation/main_tabs.dart';
 
 // Owner: Krisha. Figma: Invite Team Member.
 class InviteMemberScreen extends StatefulWidget {
@@ -100,17 +97,7 @@ class _InviteMemberScreenState extends State<InviteMemberScreen> {
       ),
       bottomNavigationBar: BuildExBottomNav(
         currentIndex: 2,
-        onTap: (index) {
-          if (index == 0) {
-            Navigator.pushReplacementNamed(context, MyProjectsScreen.route);
-          } else if (index == 1) {
-            Navigator.pushReplacementNamed(context, MyTasksScreen.route);
-          } else if (index == 2) {
-            Navigator.pushReplacementNamed(context, MyTeamScreen.route);
-          } else if (index == 3) {
-            Navigator.pushReplacementNamed(context, MyProfileScreen.route);
-          }
-        },
+        onTap: (index) => switchToTab(context, index),
       ),
       body: SafeArea(
         child: SingleChildScrollView(

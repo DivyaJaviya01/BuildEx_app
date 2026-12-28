@@ -7,6 +7,7 @@ import '../../resources/widgets/bottom_nav_bar.dart';
 import '../../resources/widgets/info_card.dart';
 import '../../resources/widgets/primary_button.dart';
 import '../../resources/widgets/secondary_button.dart';
+import '../navigation/main_tabs.dart';
 
 // Owner: Divya. Figma: Daily Report Audit.png.
 class DailyReportAuditScreen extends StatefulWidget {
@@ -230,7 +231,10 @@ class _DailyReportAuditScreenState extends State<DailyReportAuditScreen> {
           const SecondaryButton(label: 'DOWNLOAD PDF', icon: Icons.download_outlined),
         ],
       ),
-      bottomNavigationBar: const BuildExBottomNav(currentIndex: 0),
+      bottomNavigationBar: BuildExBottomNav(
+        currentIndex: 0,
+        onTap: (index) => switchToTab(context, index),
+      ),
     );
   }
 }
